@@ -1,7 +1,4 @@
-#include<iostream>
-#include <thread>
-#include <atomic>
-#include <cstring>
+
 
 
 #ifndef sharedStructsIncluded

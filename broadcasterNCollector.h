@@ -1,7 +1,5 @@
 #define brodIncluded
 
-#include <string>
-#include <cstring>
 #ifndef sharedStructsIncluded
     #include "sharedStructs.h"
 #endif

@@ -7,6 +7,9 @@ int main(int argc, char const *argv[]){
 
     windowsWSAInitNClean(0); // init
 
+    userData UserData;
+    if(successCacheCreation) UserData = fetchUserData(&cacheDirJSON);
+
     // Threads
     std::ofstream multicastLog("./textFiles/multicastLogMain.txt", std::ios::app);
     std::thread multicastReceiverThread([&]() {
@@ -17,18 +20,17 @@ int main(int argc, char const *argv[]){
 
     std::thread multicastBroadcasterThread([&]() {
         auto* oldBuf = std::cout.rdbuf(multicastLog.rdbuf());
-        multicastTheIdentityInLAN("mainThreadName", 12000);
+        multicastTheIdentityInLAN(UserData.name, UserData.port);
         std::cout.rdbuf(oldBuf);
     });
     std::thread listener(listenFinal, KEYS.publicKey, 12000);
-    // std::string instanceName; cin>>instanceName;
-    // int port = 12000;
     
 
 
 
 
 
+    
 
     // call gui
 

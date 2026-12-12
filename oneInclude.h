@@ -14,6 +14,8 @@ std::atomic<bool> haltReceiving = false;
 std::atomic<bool> haltSending = false;
 std::atomic<bool> stopAndCloseAll = false;
 
+#include "fileIOMiscFunctions.h"
+
 #include "connectionInitiator.h"
 #include "listen.h"
  
@@ -33,4 +35,7 @@ std::atomic<bool> stopAndCloseAll = false;
 inline FileInfo receivedFile;
 
 DHKeyPair KEYS = generateDHKeyPair();
+
+fs::path cacheDirJSON = initCacheFile();
+int successCacheCreation = initUserDetailsIntoCacheIfCacheNotFoundOrCorrupted(&cacheDirJSON);
 

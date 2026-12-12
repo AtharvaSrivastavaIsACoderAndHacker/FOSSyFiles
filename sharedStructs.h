@@ -4,10 +4,22 @@
 #ifndef SHARED_TYPES_H
 #define SHARED_TYPES_H
 
-
 #include <cstdint>
-#include <iostream>
+#include "./libraries/json.hpp"
+#include <filesystem>
 #include <ctime>
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+#include <sstream>
+#include <cstring>
+#include <stdexcept>
+#include <iomanip>
+#include <memory>
+#include <thread>
+#include <atomic>
+
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -103,6 +115,35 @@ struct MulticastedInfo {
 static_assert(sizeof(MulticastedInfo) == 46 + 128 + 2 + 64, "Struct size mismatch!");
 
 
+struct userData {
+    std::string name;
+    uint16_t port;
+};
+
+
+
+// Shared Values/Constants ---------------------------------------------------------------------------------------------------
+
+
+const std::string MULTICAST_IP = "239.255.0.1";
+const int MULTICAST_PORT = 30001;
+
+
+#ifdef _WIN32
+// std::string standardCacheDir = "%LOCALAPPDATA%";
+const char * standardCacheDir = std::getenv("LOCALAPPDATA");
+#else
+// std::string standardCacheDir = "$XDG_CACHE_HOME";
+const char * standardCacheDir = std::getenv("XDG_CACHE_HOME");
+#endif
+namespace fs = std::filesystem;
+fs::path cachePath = fs::path(standardCacheDir) / "FOSSyFiles";
+
+
+
+
+
+
 // Shared Functions ---------------------------------------------------------------------------------------------------------
 
 
@@ -136,10 +177,14 @@ inline std::string getCurrentTime() {
     return std::string(buffer);
 }
 
+inline fs::path initCacheFile(){
+    int x = fs::create_directories(cachePath);
+    if(x) {
+        std::cout << "Cache Folder created : " << cachePath << std::endl;;
+    }
+    std::fstream file(fs::path(cachePath / "userData.json"), std::ios::in | std::ios::app);
+    file.close();
+    return fs::path(cachePath / "userData.json");
+}
 
 
-// Shared Values/Constants ---------------------------------------------------------------------------------------------------
-
-
-const std::string MULTICAST_IP = "239.255.0.1";
-const int MULTICAST_PORT = 30001;

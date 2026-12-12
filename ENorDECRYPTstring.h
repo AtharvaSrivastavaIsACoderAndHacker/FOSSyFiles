@@ -5,15 +5,6 @@
 #include <openssl/pem.h>
 #include <openssl/x509.h>
 #include <openssl/rand.h>
-#include <string>
-#include <cstring>
-#include <stdexcept>
-#include <iostream>
-#include <fstream>
-#include <vector>
-#include <iomanip>
-#include <sstream>
-#include <memory>
 
 
 #ifndef sharedStructsIncluded
