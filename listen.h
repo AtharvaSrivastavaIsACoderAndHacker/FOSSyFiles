@@ -97,7 +97,7 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port){
             std::string sharedSecret = deriveSharedSecret(KEYS.privateKey, CLIENT.publicKey);
             std::string sharedSecretFinal = deriveAESKey256(sharedSecret);
             CLIENTFULL.sharedSecret = sharedSecretFinal;
-
+            CLIENTFULL.connected = 1;
 
             
             {

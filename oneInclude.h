@@ -3,6 +3,12 @@
 #include <mutex>
 #include <condition_variable>
 
+
+#include "./libraries/imgui/imgui.h"
+#include "./libraries/imgui/backends/imgui_impl_sdl3.h"
+#include "./libraries/imgui/backends/imgui_impl_sdlgpu3.h"
+
+
 #ifndef sharedStructsIncluded
 #include "sharedStructs.h"
 #endif

@@ -136,7 +136,8 @@ bool defragmentDecryptAndReceiveAFile(socket_t socketToReceiveFile,ConnectionFin
     char buffer[1024];
 
     int bytesReceived = recvAll(socketToReceiveFile,&buffer, 1024);
-    std::cout<<"Metadata --> "<<buffer<<endl;
+    // if(buffer != "")
+    //     std::cout<<"Metadata --> "<<buffer<<endl;
 
     // int bytesReceived = recvAll(socketToReceiveFile, buffer, sizeof(buffer) - 1); // receiving the meta chunk, maybe more due to the stream ----->    why the f*** did i do that ? that got me bitching the code for an hour
     string buff(buffer, bytesReceived);
@@ -154,7 +155,7 @@ bool defragmentDecryptAndReceiveAFile(socket_t socketToReceiveFile,ConnectionFin
             fileValid = true;
             string segment;
             int count = 0;
-            
+            std::cout<<"Metadata --> "<<buffer<<endl;
             while (std::getline(ss, segment, '|')) {
                 if(segment == "STARTMETA") continue;
                 if(segment == "ENDMETA") break;
@@ -229,4 +230,10 @@ bool defragmentDecryptAndReceiveAFile(socket_t socketToReceiveFile,ConnectionFin
         }
     }
     return false;
+}
+
+bool receiveFileThread(socket_t socketToReceiveFile,ConnectionFinal peerWhoReceived, int filePort, std::string destPath = "") {
+    while(true){
+        defragmentDecryptAndReceiveAFile(socketToReceiveFile, peerWhoReceived, filePort, destPath);
+    }
 }

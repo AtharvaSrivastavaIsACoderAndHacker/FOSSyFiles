@@ -3,6 +3,8 @@ extern atomic<bool> stopFlag;
 
 using namespace std;
 
+bool appRunning = true;
+bool exitApp = false;
 
 int main(int argc, char const *argv[]){
 
@@ -25,30 +27,45 @@ int main(int argc, char const *argv[]){
         std::cout.rdbuf(oldBuf);
     });
     
+    std::thread fileReceiver(receiveFileThread, peerWhoReceived.peerSocket,peerWhoReceived,12002, std::string("Received")+slash);
+    
+    
+    
+
+    
+    AppContext ctx = initSDL3();
+    initImGui(ctx);
+
+    // call gui
+    while (appRunning && !exitApp){
+        
 
 
-
-
-    while (true) {
-        std::this_thread::sleep_for(std::chrono::seconds(1));
     }
-    // while(true){
-    //     for (int i = 0; i < discoveredDevices.size(); i++){
-    //         cout<<discoveredDevices[i].name<<endl;
-    //     }
-    //     cout<<discoveredDevices.size()<<endl;
-    // }
-    
     
 
-    string server_ip;
-    cin>>server_ip;
-    int port = 12000;
+
+
+
+    // while (true) {
+        //     std::this_thread::sleep_for(std::chrono::seconds(1));
+        // }
+        // while(true){
+            //     for (int i = 0; i < discoveredDevices.size(); i++){
+                //         cout<<discoveredDevices[i].name<<endl;
+                //     }
+                //     cout<<discoveredDevices.size()<<endl;
+                // }
+                
+    // string server_ip;
+    // cin>>server_ip;
+    // int port = 12000;
     
-    connectTo(server_ip, port, 12001, KEYS.publicKey, 12002);
-
-    cout<<"Server Info --> "<<inet_ntoa(peerWhoReceived.peerAddr.sin_addr)<<":"<<ntohs(peerWhoReceived.peerAddr.sin_port)<<endl;
-
+    // connectTo(server_ip, port, 12001, KEYS.publicKey, 12002);
+    
+    // cout<<"Server Info --> "<<inet_ntoa(peerWhoReceived.peerAddr.sin_addr)<<":"<<ntohs(peerWhoReceived.peerAddr.sin_port)<<endl;
+                
+    // std::thread listener(listenFinal, KEYS.publicKey, 12005);
 
     // auto start = std::chrono::steady_clock::now();
     // bool success = defragmentDecryptAndReceiveAFile(peerWhoReceived.peerSocket,peerWhoReceived,12002, std::string("Received")+slash);
@@ -59,16 +76,18 @@ int main(int argc, char const *argv[]){
     //     std::string log = receivedFile.fileName+" "+std::to_string(receivedFile.fileSizeInBytes)+" "+std::to_string(receivedFile.chunkSizeInBytes)+" "+std::to_string(receivedFile.totalChunks)+" "+std::to_string(duration.count())+"  \n";
     //     out.write(log.data(), log.size());
     // }    
+    // while (true) {
+    //     std::this_thread::sleep_for(std::chrono::seconds(1));
+    // }
+        
 
 
 
-
-
-
-    if(1 == 0){
-        stopAndCloseAll = true;
-        multicastReceiverThread.join();
-    }
+    stopAndCloseAll = true;
+    multicastReceiverThread.join();
+    multicastBroadcasterThread.join();
+    // listener.join();
+    fileReceiver.join();
 
     windowsWSAInitNClean(1); // clear
     std::cout<<"---------------------------------End Of Client thread Run ---- Log ends here at " + getCurrentTime()<<endl;

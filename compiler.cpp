@@ -7,10 +7,10 @@
 int main(int argc, char *argv[]) {
 
     // compile the project compiling scripts; and then run the compilers --> the compilers will compile the project and then run the main thread !
-    system(
-        "g++ buildScripts/BUILD-compilerToCompileExesForWindowsOnLinux.cpp -o buildScripts/BUILD-compilerToCompileExesForWindowsOnLinux;"
-        "./buildScripts/BUILD-compilerToCompileExesForWindowsOnLinux;"
-    );
+    // system(
+    //     "g++ buildScripts/BUILD-compilerToCompileExesForWindowsOnLinux.cpp -o buildScripts/BUILD-compilerToCompileExesForWindowsOnLinux;"
+    //     "./buildScripts/BUILD-compilerToCompileExesForWindowsOnLinux;"
+    // );
 
     system(
         "g++ buildScripts/BUILD-runnerForLinux.cpp -o buildScripts/BUILD-runnerForLinux;"

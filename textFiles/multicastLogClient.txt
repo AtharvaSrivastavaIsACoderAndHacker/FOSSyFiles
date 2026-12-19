@@ -1,2 +1,22 @@
-[broadcasterNCollector.h][multicastReceiveDevicesDetailsInLAN()][2026-12-12 22:32:51] Subscribed to FOSSyFiles Multicast 239.255.0.1:30001 !
-[broadcasterNCollector.h][multicastTheIdentityInLAN()][2026-12-12 22:32:51] Warning: multicast loopback to same device is enabled (set to 1) for beta testing purposes -- turn it off for production 
+[broadcasterNCollector.h][multicastReceiveDevicesDetailsInLAN()][2026-12-13 09:33:33] Subscribed to FOSSyFiles Multicast 239.255.0.1:30001 !
+[broadcasterNCollector.h][multicastTheIdentityInLAN()][2026-12-13 09:33:33] Warning: multicast loopback to same device is enabled (set to 1) for beta testing purposes -- turn it off for production 
+[ Initiator- connectTo() ] -- Waiting for TCP connection on port 12001...
+[connectionInitiator.h] Knocked : 440
+192.168.1.8: Has Agreed to Connect To You Via tcp on port : 38928
+Connected !
+Server Info --> 192.168.1.8:38928
+[fragmentEncryptSend.h] Chunk : 0--->469863
+[Receiver] File reconstructed successfully
+Checksums Match ! Transmission Pure and Successful !
+[fragmentEncryptSend.h] Chunk : 0--->469863
+[Receiver] File reconstructed successfully
+Checksums Match ! Transmission Pure and Successful !
+[fragmentEncryptSend.h] Chunk : 0--->469863
+[Receiver] File reconstructed successfully
+Checksums Match ! Transmission Pure and Successful !
+[fragmentEncryptSend.h] Chunk : 0--->469863
+[Receiver] File reconstructed successfully
+Checksums Match ! Transmission Pure and Successful !
+[fragmentEncryptSend.h] Chunk : 0--->469863
+[Receiver] File reconstructed successfully
+Checksums Match ! Transmission Pure and Successful !

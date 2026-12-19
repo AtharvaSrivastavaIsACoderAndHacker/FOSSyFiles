@@ -73,15 +73,16 @@ struct Connection {
     std::string sharedSecret;
 };
 struct ConnectionFinal {
+    EVP_PKEY* publicKey;
+    std::string sharedSecret;
+    std::string clientIPViaUdp;
     sockaddr_in peerAddr;
     int peerSocket;
-    EVP_PKEY* publicKey;
     int filePort;
     int tcpReturn;
-    std::string clientIPViaUdp;
     int clientPortViaUdp;
-    std::string sharedSecret;
     int latencyOfConnection;
+    int connected = 0;
 };
 
 struct FileInfo {
