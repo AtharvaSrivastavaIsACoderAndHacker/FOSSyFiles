@@ -43,5 +43,3 @@ inline FileInfo receivedFile;
 DHKeyPair KEYS = generateDHKeyPair();
 
 fs::path cacheDirJSON = initCacheFile();
-int successCacheCreation = initUserDetailsIntoCacheIfCacheNotFoundOrCorrupted(&cacheDirJSON);
-

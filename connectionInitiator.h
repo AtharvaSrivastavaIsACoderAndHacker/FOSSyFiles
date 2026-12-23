@@ -15,7 +15,7 @@
 
 using namespace std;
 
-extern bool connected;
+extern std::atomic<bool> connected;
 ConnectionFinal peerWhoReceived;
 extern atomic<bool> stopFlag;
 
@@ -170,6 +170,9 @@ void connectTo(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKEY
     cout << inet_ntoa(serverAddr.sin_addr) << ": Has Agreed to Connect To You Via tcp on port : "
          << ntohs(serverAddr.sin_port) << "\n"
          << "Connected !" << "\n";
+
+
+    
     
     peerWhoReceived.peerAddr = serverAddr;
     peerWhoReceived.peerSocket = tcpSock;
@@ -179,4 +182,32 @@ void connectTo(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKEY
     stopFlag = true; // stop sending UDP knocks
     knockThread.join();
 
+}
+
+void keepAlive(ConnectionFinal peer){
+    if (peer.connected){
+            char heartBeatMessage[32] = "Hello Fron keepAlive() !";
+            char receiveHeartBeat[32];
+            int unaliveCounter = 0;
+            while (true){
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                int bytesSent = send(peer.peerSocket, heartBeatMessage,sizeof(heartBeatMessage),MSG_NOSIGNAL);
+
+                recvfrom(peer.peerSocket, &receiveHeartBeat, sizeof(receiveHeartBeat),0, (struct sockaddr*)&peer.peerAddr, (socklen_t *)sizeof(peer.peerAddr));
+                if(receiveHeartBeat[0] == '\0'){
+                    unaliveCounter++;
+                }
+                strcpy(receiveHeartBeat, "");
+
+                if(unaliveCounter > 10) {
+                    connected = false;
+                    {
+                        peer.connected = false;
+                        closesocket(peer.peerSocket);
+                        break;
+                    }
+                }
+                
+            }
+    }
 }

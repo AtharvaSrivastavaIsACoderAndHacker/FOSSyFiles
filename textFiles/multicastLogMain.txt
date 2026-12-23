@@ -1,41 +1,18 @@
-[broadcasterNCollector.h][multicastReceiveDevicesDetailsInLAN()][2026-12-13 09:33:31] Subscribed to FOSSyFiles Multicast 239.255.0.1:30001 !
-[broadcasterNCollector.h][multicastTheIdentityInLAN()][2026-12-13 09:33:31] Warning: multicast loopback to same device is enabled (set to 1) for beta testing purposes -- turn it off for production 
-0 and 0
 192.168.1.8 and 12001
 _____connectionRequestDatagram_____fossyfiles_____
-Listener : Waiting for Main --> 0
 Listener : Waiting for Main --> 0
 1[listen.h] New connection request from : 192.168.1.8
 [listen.h] Asked whether to connect with : 192.168.1.8
 12001
 192.168.1.8
 [listen.h] Connected to : 192.168.1.8
-CHUNK SIZE --> 798768
-Metadata --> _____metadata_____fossyfiles_____transmissionMetaPacket|STARTMETA|minecraft.png|469835|798768|044022e2e22b43f9c0cd5dd51452f10a0d6c2ead1765c474c5769d704e1fef16|1|ENDMETA|
-
-Chunk : 0--->469863| Status --> 1
-File fragmented into 1 chunks sent to  8
-CHUNK SIZE --> 904754
-Metadata --> _____metadata_____fossyfiles_____transmissionMetaPacket|STARTMETA|minecraft.png|469835|904754|044022e2e22b43f9c0cd5dd51452f10a0d6c2ead1765c474c5769d704e1fef16|1|ENDMETA|
-
-Chunk : 0--->469863| Status --> 1
-File fragmented into 1 chunks sent to  8
-CHUNK SIZE --> 887826
-Metadata --> _____metadata_____fossyfiles_____transmissionMetaPacket|STARTMETA|minecraft.png|469835|887826|044022e2e22b43f9c0cd5dd51452f10a0d6c2ead1765c474c5769d704e1fef16|1|ENDMETA|
-
-Chunk : 0--->469863| Status --> 1
-File fragmented into 1 chunks sent to  8
-CHUNK SIZE --> 892558
-Metadata --> _____metadata_____fossyfiles_____transmissionMetaPacket|STARTMETA|minecraft.png|469835|892558|044022e2e22b43f9c0cd5dd51452f10a0d6c2ead1765c474c5769d704e1fef16|1|ENDMETA|
-
-Chunk : 0--->469863| Status --> 1
-File fragmented into 1 chunks sent to  8
-CHUNK SIZE --> 879134
-Metadata --> _____metadata_____fossyfiles_____transmissionMetaPacket|STARTMETA|minecraft.png|469835|879134|044022e2e22b43f9c0cd5dd51452f10a0d6c2ead1765c474c5769d704e1fef16|1|ENDMETA|
-
-Chunk : 0--->469863| Status --> 1
-File fragmented into 1 chunks sent to  8
-[broadcasterNCollector.h][multicastReceiveDevicesDetailsInLAN()][2026-12-20 03:11:59] Subscribed to FOSSyFiles Multicast 239.255.0.1:30001 !
-[broadcasterNCollector.h][multicastTheIdentityInLAN()][2026-12-20 03:11:59] Warning: multicast loopback to same device is enabled (set to 1) for beta testing purposes -- turn it off for production 
-[broadcasterNCollector.h][multicastReceiveDevicesDetailsInLAN()][2026-12-20 03:12:15] Subscribed to FOSSyFiles Multicast 239.255.0.1:30001 !
-[broadcasterNCollector.h][multicastTheIdentityInLAN()][2026-12-20 03:12:15] Warning: multicast loopback to same device is enabled (set to 1) for beta testing purposes -- turn it off for production 
+[listen.h] Key info not sent!
+[listen.h] Key not sent!
+disconnected
+0 and 0
+192.168.1.8 and 12001
+_____connectionRequestDatagram_____fossyfiles_____
+Listener : Waiting for Main --> 0
+[listenForConnections.h] Connection rejected by user!
+ection request from : 192.168.1.8
+[listen.h] Asked whether to connect with : 192.168.1.8

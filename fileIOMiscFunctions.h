@@ -4,6 +4,9 @@
 #include "sharedStructs.h"
 #endif 
 
+#ifndef guiIncluded
+#include "gui.h"
+#endif
 
 inline int initUserDetailsIntoCacheIfCacheNotFoundOrCorrupted(fs::path* cacheDirJSON){
     // std::fstream file(*cacheDirJSON, std::ios::in | std::ios::out);
@@ -12,15 +15,7 @@ inline int initUserDetailsIntoCacheIfCacheNotFoundOrCorrupted(fs::path* cacheDir
             std::fstream file(*cacheDirJSON, std::ios::in | std::ios::out);
             nlohmann::json data = nlohmann::json::parse(file, nullptr, false);
             if (data.is_discarded()) {
-                std::string instanceName; std::cout<<"Enter Name : "; std::cin>>instanceName;
-                int port; std::cout<<"Enter Port : "; std::cin>>port;
-                
-                nlohmann::json data;
-                data["name"] = instanceName;
-                data["port"] = port;
-                file.clear();
-                file.seekp(0);
-                file << data.dump(4);
+                return 1;
             }   
             else{
                 std::string name = data["name"];
@@ -35,6 +30,21 @@ inline int initUserDetailsIntoCacheIfCacheNotFoundOrCorrupted(fs::path* cacheDir
             return 1;
     }
 
+}
+
+inline int initUserDetails(fs::path* cacheDirJSON, std::string name, int port){
+    std::fstream file(*cacheDirJSON, std::ios::in | std::ios::out);
+    nlohmann::json data = nlohmann::json::parse(file, nullptr, false);
+    if (data.is_discarded()){
+        nlohmann::json data;
+        data["name"] = name;
+        data["port"] = port;
+        file.clear();
+        file.seekp(0);
+        file << data.dump(4);
+        return 1;
+    }
+    return 0;
 }
 
 userData fetchUserData(fs::path* cacheDirJSON){

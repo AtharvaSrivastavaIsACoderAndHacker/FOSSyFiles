@@ -105,6 +105,18 @@ struct DiscoveredDeviceInfo {
     uint16_t port;
 };
 
+enum class DialogResponse {
+    Pending,
+    Yes,
+    No
+};
+
+struct InteractionReturn {
+    std::string str;
+    DialogResponse decision = DialogResponse::Pending;
+    int value;
+};
+
 #pragma pack(push, 1)
 struct MulticastedInfo {
     char name[64];

@@ -1,6 +1,7 @@
 #include<iostream>
 #include "listenForConnections.h"
 #include <thread>
+#include <string>
 #ifdef _WIN32
   #include <conio.h>
 #else
@@ -12,6 +13,12 @@
 #include "sharedStructs.h"
 #endif
 
+#ifndef guiIncluded
+#include "gui.h"
+#endif
+
+
+
 atomic<bool> stopListening(false);
 mutex mtx;
 condition_variable cv;
@@ -20,7 +27,9 @@ bool acceptConnection = false;
 bool decisionReady = false;
 ConnectionRequest pendingRequest;
 ServerInfo server{};
-bool connected = false;
+std::atomic<bool> connected(false);
+std::atomic<bool> disconnected(true);
+bool connectionInitialsDone = false;
 bool exitNow = false;
 bool asking = false;
 bool stopTHIS = false;
@@ -28,8 +37,16 @@ string clientIPViaUdp;
 int clientPortViaUdp;
 atomic<bool> stopFlag(false);
 
+mutex mtxForGUIPopup;
+condition_variable cvForGUIPopup;
+bool popupAskingForConnection = false;
+bool popupAnswered = false;
+bool Connect = false;
+
 extern DHKeyPair KEYS;
 
+#pragma once
+extern bool listenerStarted = false;
 
 
 using namespace std;
@@ -38,7 +55,8 @@ using namespace std;
 void listenFinal(EVP_PKEY* publicKey, uint16_t port){
 
     std::thread listenerThread(listenAndAccept, port);
-    
+    int unaliveCounter = 0;
+
     while (!exitNow){
 
         bool requestPending = false;
@@ -54,21 +72,38 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port){
         if(asking && newRequest){
             cout<<asking<<"[listen.h] New connection request from : "<<clientIPViaUdp<<endl;
             cout.flush();
-            {
-                lock_guard<mutex> lock(mtx);
-                cin>>acceptConnection;
-                decisionReady = true;
-                newRequest = false;
-                asking = false;
+            
+            {   
+                {   
+                    unique_lock<mutex> lock(mtxForGUIPopup);
+                    popupAskingForConnection = true;
+                }
+                cvForGUIPopup.notify_one(); // notify main thread   
+
+                unique_lock<mutex> lock(mtxForGUIPopup);
+                cvForGUIPopup.wait(lock, [](){ return popupAnswered; });
+                {   
+
+                    lock_guard<mutex> lock(mtx);
+                    acceptConnection = Connect;
+                    decisionReady = true;
+                    newRequest = false;
+                    asking = false;
+                }
+
             }
             cv.notify_one();
             cout<<"[listen.h] Asked whether to connect with : "<<inet_ntoa(pendingRequest.clientAddr.sin_addr)<<endl;
+            Connect = false;
+            popupAnswered = false;
+            popupAskingForConnection = false;
         }
-        if(connected){
+
+
+
+        if(connected && !connectionInitialsDone){
+            disconnected = false;
             cout<<"[listen.h] Connected to : "<<inet_ntoa(CLIENT.clientAddr.sin_addr)<<endl;
-
-
-            
 
             // SEND KEY
             KnockPacket keypayload{};
@@ -99,7 +134,7 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port){
             CLIENTFULL.sharedSecret = sharedSecretFinal;
             CLIENTFULL.connected = 1;
 
-            
+            connectionInitialsDone = true;            
             {
                 lock_guard<mutex> lock(mtx);
                 stopListening = true;
@@ -107,8 +142,54 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port){
             }
             cv.notify_all();
             listenerThread.join();
-            break;
+            // break;
         }
-        
+
+        if(connected && connectionInitialsDone){
+            timeval timeout{};
+            timeout.tv_sec = 0.1;
+            timeout.tv_usec = 0;
+    
+            setsockopt(
+                CLIENTFULL.peerSocket,
+                SOL_SOCKET,
+                SO_RCVTIMEO,
+                &timeout,
+                sizeof(timeout)
+            );
+            // detect disconnection --> if disconnection -- connected and connectionInitialsDone = false
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+            char receiveHeartBeat[32];
+            char heartBeatMessage[32] = "Hello";
+            int bytesSent = send(CLIENTFULL.peerSocket, heartBeatMessage,sizeof(heartBeatMessage),MSG_NOSIGNAL);
+
+            
+            recvfrom(CLIENTFULL.peerSocket, &receiveHeartBeat, sizeof(receiveHeartBeat),0, (struct sockaddr*)&CLIENTFULL.peerAddr, (socklen_t *)sizeof(CLIENTFULL.peerAddr));
+
+            cout.flush();
+
+            if(receiveHeartBeat[0] == '\0'){
+                unaliveCounter++;
+            }
+            strcpy(receiveHeartBeat, "");
+            if(unaliveCounter > 10) {
+                disconnected = true;
+            }
+            
+            if(disconnected){ // ie : disconnected after a successful connection & listening is stopped
+                connected = false;
+                connectionInitialsDone = false;
+                {
+                    lock_guard<mutex> lock(mtx);
+                    stopListening = false;
+                    listenerThread = std::thread(listenAndAccept, port);
+                    CLIENTFULL.connected = false;
+                    closesocket(CLIENTFULL.peerSocket);
+                    unaliveCounter = 0;
+                    cout<<"disconnected"<<endl;
+                }
+            }
+        }     
     }
 }

@@ -17,13 +17,13 @@ struct AppContext {
     ImGuiIO* io;
 };
 
-AppContext initImGui(const AppContext& ctx) {
+AppContext initImGui(AppContext& ctx) {
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO(); (void)io;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
-    *(ctx.io) = io;
+    ctx.io = &io;
 
     // Setup Dear ImGui style
     ImGuiStyle& style = ImGui::GetStyle();
@@ -38,8 +38,6 @@ AppContext initImGui(const AppContext& ctx) {
     if (!ImGui_ImplSDL3_InitForSDLGPU(ctx.window)) {
         printf("Error: ImGui_ImplSDL3_InitForSDLGPU() failed!\n");
     }
-    // Setup Platform/Renderer backends
-    ImGui_ImplSDL3_InitForSDLGPU(ctx.window);
     ImGui_ImplSDLGPU3_InitInfo init_info = {};
     init_info.Device = ctx.gpu_device;
     init_info.ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat(ctx.gpu_device, ctx.window);
@@ -86,4 +84,74 @@ AppContext initSDL3(){
     SDL_SetGPUSwapchainParameters(gpu_device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_VSYNC);
     AppContext app{window, gpu_device, main_scale, nullptr};
     return app;
+}
+
+InteractionReturn popup(std::string text, bool namePort = false){
+
+    if(namePort){
+        InteractionReturn result;
+        ImGui::OpenPopup("FOSSyFiles : Dialog");
+        ImGui::BeginPopupModal("FOSSyFiles : Dialog");
+        ImGui::Text(text.c_str());
+
+        static char name[128] = "";
+        ImGui::InputText("Username", name, IM_ARRAYSIZE(name));
+        static int port;
+        ImGui::InputInt("Port", &port);
+
+        if(name == "" || port == 0){
+            ImGui::EndPopup();
+            return result;
+        }
+
+        if (ImGui::Button("Submit")){
+            result.str = std::string(name);
+            result.value = port;
+            result.decision = DialogResponse::Yes;
+        }
+        ImGui::EndPopup();
+        return result;
+    }
+
+    InteractionReturn result;
+    ImGui::BeginPopupModal("FOSSyFiles : Dialog");
+    ImGui::Text(text.c_str());
+    if (ImGui::Button("No"))
+        result.decision = DialogResponse::No;
+    ImGui::SameLine();
+    if (ImGui::Button("Yes"))
+        result.decision = DialogResponse::Yes;
+
+    ImGui::EndPopup();
+    return result;
+}
+
+void render(AppContext ctx, ImVec4 clear_color){
+    // Rendering
+    ImGui::Render();
+    ImDrawData* draw_data = ImGui::GetDrawData();
+    const bool is_minimized = (draw_data->DisplaySize.x <= 0.0f || draw_data->DisplaySize.y <= 0.0f);
+    SDL_GPUCommandBuffer* command_buffer = SDL_AcquireGPUCommandBuffer(ctx.gpu_device);
+
+    SDL_GPUTexture* swapchain_texture;
+    SDL_WaitAndAcquireGPUSwapchainTexture(command_buffer, ctx.window, &swapchain_texture, nullptr, nullptr);
+
+    if (swapchain_texture != nullptr && !is_minimized){
+        ImGui_ImplSDLGPU3_PrepareDrawData(draw_data, command_buffer);
+
+        SDL_GPUColorTargetInfo target_info = {};
+        target_info.texture = swapchain_texture;
+        target_info.clear_color = SDL_FColor { clear_color.x, clear_color.y, clear_color.z, clear_color.w };
+        target_info.load_op = SDL_GPU_LOADOP_CLEAR;
+        target_info.store_op = SDL_GPU_STOREOP_STORE;
+        target_info.mip_level = 0;
+        target_info.layer_or_depth_plane = 0;
+        target_info.cycle = false;
+        SDL_GPURenderPass* render_pass = SDL_BeginGPURenderPass(command_buffer, &target_info, 1, nullptr);
+
+        ImGui_ImplSDLGPU3_RenderDrawData(draw_data, command_buffer, render_pass);
+
+        SDL_EndGPURenderPass(render_pass);
+    }
+    SDL_SubmitGPUCommandBuffer(command_buffer);
 }

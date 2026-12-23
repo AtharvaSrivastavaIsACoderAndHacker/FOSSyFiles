@@ -47,7 +47,7 @@ extern bool newRequest;
 extern bool stopTHIS;
 extern bool decisionReady;
 extern bool acceptConnection;
-extern bool connected;
+extern std::atomic<bool> connected;
 extern bool asking;
 extern ConnectionRequest pendingRequest;
 extern ServerInfo server;
@@ -193,6 +193,8 @@ inline void listenAndAccept(int port){
                                 CLIENTFULL.publicKey = CLIENT.publicKey;
                                 CLIENTFULL.tcpReturn = clientPortViaUdp;
                                 CLIENTFULL.latencyOfConnection = std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count();
+                                closesocket(ServerSocket);
+                                break;
                             }
                     } 
                     else {
@@ -202,6 +204,7 @@ inline void listenAndAccept(int port){
                         acceptConnection = false;
                         connected = false;
                         asking = false;
+                        break;
                     }
                 }
             
@@ -214,6 +217,9 @@ inline void listenAndAccept(int port){
     server.serverSocket = serverSocket;
     // end of the while loop
 }
+closesocket(sockfdUdp);
+closesocket(serverSocket);
+
 
 
 }
