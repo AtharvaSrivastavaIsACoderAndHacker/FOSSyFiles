@@ -27,7 +27,7 @@
 using namespace std;
 
 struct ConnectionRequest {
-    std::string name;
+    char name[64];
     sockaddr_in clientAddr;
     int clientSocket;
     EVP_PKEY* publicKey;
@@ -78,7 +78,6 @@ inline void listenAndAccept(int port){
         perror("[listenForConnections.h] Failed To Bind UDP Knock Listener Socket"); 
         exit(EXIT_FAILURE); 
     } 
-    char bufferUdp[1024];
     struct sockaddr_in clientAddrUdp;
     socklen_t clientAddrLen = sizeof(clientAddrUdp);
     
@@ -93,7 +92,7 @@ inline void listenAndAccept(int port){
         fcntl(sockfdUdp, F_SETFL, flags | O_NONBLOCK);
         #endif
 
-        int bytesReceivedForIncomingConnections = recvfrom(sockfdUdp, buffer, 2048, 0, (struct sockaddr*)&clientAddrUdp, &clientAddrLen);
+        int bytesReceivedForIncomingConnections = recvfrom(sockfdUdp, buffer, sizeof(buffer), 0, (struct sockaddr*)&clientAddrUdp, &clientAddrLen);
         if (bytesReceivedForIncomingConnections > 0){
                 if (bytesReceivedForIncomingConnections < sizeof(KnockPacket)) {
                     cout << "Received incomplete packet, ignoring\n";
@@ -119,7 +118,7 @@ inline void listenAndAccept(int port){
                         uint32_t keyLen = ntohl(pkt->publicKeyLen);
                         std::string key(buffer + sizeof(KnockPacket), keyLen);
                         CLIENT.publicKey = deserializePublicKeyFromString(key);
-                        CLIENT.name = pkt->selfName;
+                        strncpy(CLIENT.name, pkt->selfName, sizeof(pkt->selfName));
                         CLIENT.filePort = pkt->filePort;
                     }
                     cout<<buffer<<endl;
@@ -142,7 +141,7 @@ inline void listenAndAccept(int port){
                     cout.flush();
                 }
                 cv.notify_one(); // notify main thread
-                cout<<"Listener : Waiting for Main --> "<<acceptConnection<<endl;
+                cout<<"[listenForConnections.h] Waiting for Main --> "<<acceptConnection<<endl;
                 // Wait for main thread's decision
                 {   
                     unique_lock<mutex> lock(mtx);
@@ -175,7 +174,7 @@ inline void listenAndAccept(int port){
                             CLIENTFULL.peerSocket = socketConnectionFinal;
                             CLIENTFULL.publicKey = CLIENT.publicKey;
                             CLIENTFULL.tcpReturn = clientPortViaUdp;
-                            CLIENTFULL.name = CLIENT.name;
+                            strncpy(CLIENTFULL.name, CLIENT.name, sizeof(CLIENT.name));
                             CLIENTFULL.latencyOfConnection = std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count();
                             connected = true;
                             break;

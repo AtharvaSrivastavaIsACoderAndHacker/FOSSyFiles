@@ -26,6 +26,7 @@
         bool listenerStarted = false;
         InteractionReturn popupAnswer;
         std::ofstream multicastLog("./textFiles/multicastLogMain.txt", std::ios::app);
+        int selectedDeviceInList = 0;
 
 
         // Main Loop
@@ -49,6 +50,22 @@
             ImGui_ImplSDLGPU3_NewFrame();
             ImGui_ImplSDL3_NewFrame();
             ImGui::NewFrame();
+
+            const ImGuiViewport* viewport = ImGui::GetMainViewport();
+            ImGui::SetNextWindowPos(viewport->WorkPos);
+            ImGui::SetNextWindowSize(viewport->WorkSize);
+
+            ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoTitleBar
+                                        | ImGuiWindowFlags_NoCollapse
+                                        | ImGuiWindowFlags_NoResize
+                                        | ImGuiWindowFlags_NoMove
+                                        | ImGuiWindowFlags_NoBringToFrontOnFocus
+                                        | ImGuiWindowFlags_NoNavFocus;
+
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+
+            ImGui::Begin("FOSSy Files", nullptr, windowFlags);
+            ImGui::PopStyleVar();
 
             // Fetching details is cache is lost !
             if(successCacheCreation){
@@ -94,6 +111,10 @@
                     cvForGUIPopup.notify_one();
                 }  
             }
+            
+            // Load DiscoveredDevices Sidebar
+            renderDeviceSidebar(discoveredDevices, &selectedDeviceInList, &CLIENTFULL);
+
             // fileReceiver = std::thread(receiveFileThread, CLIENTFULL.peerSocket, CLIENTFULL, CLIENTFULL.filePort, std::string("Received")+slash);
 
 
@@ -104,9 +125,10 @@
             // Breathing Room
 
 
+
         
             
-            
+            ImGui::End();
             render(ctx, clear_color);
         }
         

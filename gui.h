@@ -155,3 +155,77 @@ void render(AppContext ctx, ImVec4 clear_color){
     }
     SDL_SubmitGPUCommandBuffer(command_buffer);
 }
+
+void renderDeviceSidebar(const std::vector<DiscoveredDeviceInfo>& devices, int* selectedIdx, ConnectionFinal *CLIENTFULL) {
+
+    ImGui::BeginChild("DeviceListSidebar", ImVec2(ImGui::GetWindowWidth()/6, 0.0f), true);
+
+    ImGui::TextDisabled("Discovered Devices : (%zu)", devices.size());
+    ImGui::Separator();
+
+    if (devices.empty()) {
+        ImGui::Spacing();
+        ImGui::TextDisabled("Scanning for devices...");
+    }
+
+    const float rowHeight = 48.0f;
+    const float iconSize = 36.0f;
+
+    for (int i = 0; i < (int)devices.size(); ++i) {
+        const DiscoveredDeviceInfo& device = devices[i];
+        ImGui::PushID(i);
+
+        ImVec2 rowStartPos = ImGui::GetCursorPos();
+        bool isSelected = (*selectedIdx == i);
+
+        if (ImGui::Selectable("##device_row", isSelected, ImGuiSelectableFlags_AllowOverlap, ImVec2(0.0f, rowHeight))) {
+            *selectedIdx = i;
+        }
+
+        ImGui::SetCursorPos(ImVec2(rowStartPos.x + 6.0f, rowStartPos.y + (rowHeight - iconSize) * 0.5f));
+
+        // Draw Device Icon (or fallback circle if no texture is provided)
+        // if (device.iconTex) {
+        //     ImGui::Image(device.iconTex, ImVec2(iconSize, iconSize));
+        // } else {
+        //     ImVec2 p = ImGui::GetCursorScreenPos();
+        //     ImGui::GetWindowDrawList()->AddCircleFilled(
+        //         ImVec2(p.x + iconSize * 0.5f, p.y + iconSize * 0.5f),
+        //         iconSize * 0.5f,
+        //         IM_COL32(75, 95, 120, 255)
+        //     );
+        //     ImGui::Dummy(ImVec2(iconSize, iconSize));
+        // }
+
+        // ImVec2 itemMax = ImGui::GetItemRectMax();
+        // ImU32 dotColor = device.isOnline ? IM_COL32(60, 210, 100, 255) : IM_COL32(130, 130, 130, 255);
+        // ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(itemMax.x - 4.0f, itemMax.y - 4.0f), 5.0f, dotColor);
+
+        float textX = rowStartPos.x + iconSize + 16.0f;
+        ImGui::SetCursorPos(ImVec2(textX, rowStartPos.y + 6.0f));
+        ImGui::TextUnformatted(device.name.c_str());
+
+        ImGui::SetCursorPos(ImVec2(textX, rowStartPos.y + 24.0f));
+        // ImGui::PushStyleColor(ImGuiCol_Text, device.isOnline ? ImVec4(0.4f, 0.85f, 0.5f, 1.0f) : ImVec4(0.6f, 0.6f, 0.6f, 1.0f));
+        ImGui::TextUnformatted(std::to_string(device.port).c_str());
+        ImGui::PopStyleColor();
+
+        ImGui::SetCursorPos(ImVec2(rowStartPos.x, rowStartPos.y + rowHeight + ImGui::GetStyle().ItemSpacing.y));
+        
+        ImGui::PopID();
+    }
+
+    ImGui::SetCursorPos(ImVec2(ImGui::GetWindowWidth()*5/100, ImGui::GetWindowHeight()*90/100));
+    if(CLIENTFULL->connected){
+        ImGui::TextDisabled("Connected To: ");
+        ImGui::TextDisabled(("    Name : " + std::string(CLIENTFULL->name)).c_str());
+        ImGui::TextDisabled(("    Port : " + std::to_string(CLIENTFULL->filePort)).c_str());
+        ImGui::TextDisabled(("    Latency : " + std::to_string(CLIENTFULL->latencyOfConnection)).c_str());
+    }
+    else{
+        ImGui::TextDisabled("Not Connected !");
+    }
+
+    ImGui::EndChild();
+
+}

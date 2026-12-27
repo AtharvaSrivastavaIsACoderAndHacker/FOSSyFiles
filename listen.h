@@ -54,7 +54,28 @@ using namespace std;
 
 void listenFinal(EVP_PKEY* publicKey, uint16_t port, std::string name){
 
+
+    // RESET
     startOflistenFinal:
+    stopListening = false;
+    newRequest = false;
+    acceptConnection = false;
+    decisionReady = false;
+    pendingRequest = {};
+    server = {};
+    connected = false;
+    disconnected = true;
+    connectionInitialsDone = false;
+    exitNow = false;
+    asking = false;
+    stopTHIS = false;
+    stopFlag = false;
+    popupAskingForConnection = false;
+    popupAnswered = false;
+    Connect = false;
+    CLIENTFULL = {};
+    CLIENT = {};
+
 
     std::thread listenerThread(listenAndAccept, port);
     int unaliveCounter = 0;
@@ -115,7 +136,8 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port, std::string name){
             std::string serialized = serializePublicKeyToString(publicKey);
             keypayload.publicKeyLen = htonl(serialized.size());
             keypayload.latencyOfConnection = CLIENTFULL.latencyOfConnection;
-            keypayload.selfName = name;
+            name = name.substr(0, 64);
+            strncpy(keypayload.selfName, name.c_str(), sizeof(name.c_str()));
 
             sockaddr_in clientAddrForKeyShare{};
             clientAddrForKeyShare.sin_family = AF_INET;

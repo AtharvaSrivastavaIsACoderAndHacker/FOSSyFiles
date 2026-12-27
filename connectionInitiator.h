@@ -63,7 +63,7 @@ void udpKnocker(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKE
     pkt.filePort = filePort;
     std::string publicKeyTem = serializePublicKeyToString(publicKey);
     pkt.publicKeyLen = htonl(publicKeyTem.size());
-    pkt.selfName = name;
+    strncpy(pkt.selfName, name.substr(0, 64).c_str(), sizeof(pkt.selfName));
 
     std::vector<char> packet(sizeof(KnockPacket) + publicKeyTem.size());
     memcpy(packet.data(), &pkt, sizeof(KnockPacket));
@@ -184,7 +184,7 @@ void connectTo(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKEY
     std::string sharedSecretFinal = deriveAESKey256(sharedSecret);
     peerWhoReceived.sharedSecret = sharedSecretFinal;
     peerWhoReceived.latencyOfConnection = pkt.latencyOfConnection;
-    peerWhoReceived.name = pkt.selfName;
+    strncpy(peerWhoReceived.name, pkt.selfName, sizeof(pkt.selfName));
 
     /////////// done
 
