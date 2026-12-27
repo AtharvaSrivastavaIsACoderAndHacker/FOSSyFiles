@@ -42,6 +42,7 @@ condition_variable cvForGUIPopup;
 bool popupAskingForConnection = false;
 bool popupAnswered = false;
 bool Connect = false;
+bool orderFromAfarToReset = false;
 
 extern DHKeyPair KEYS;
 
@@ -53,7 +54,6 @@ using namespace std;
 
 
 void listenFinal(EVP_PKEY* publicKey, uint16_t port, std::string name){
-
 
     // RESET
     startOflistenFinal:
@@ -73,6 +73,7 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port, std::string name){
     popupAskingForConnection = false;
     popupAnswered = false;
     Connect = false;
+    orderFromAfarToReset = false;
     CLIENTFULL = {};
     CLIENT = {};
 
@@ -82,20 +83,17 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port, std::string name){
 
     while (!exitNow){
 
-        bool requestPending = false;
         ConnectionRequest requestCopy;
-        {
+        
         
         if (newRequest) {
-            requestPending = true;
             requestCopy = pendingRequest;
         }
-        }
+        
 
-        if(asking && newRequest){
+        if(asking && newRequest && !exitNow){
             cout<<asking<<"[listen.h] New connection request from : "<<CLIENT.name<<" ("<<clientIPViaUdp<<") "<<endl;
             cout.flush();
-            
             {   
                 {   
                     unique_lock<mutex> lock(mtxForGUIPopup);
@@ -103,6 +101,7 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port, std::string name){
                 }
                 cvForGUIPopup.notify_one(); // notify main thread   
 
+                if(exitNow) break;
                 unique_lock<mutex> lock(mtxForGUIPopup);
                 cvForGUIPopup.wait(lock, [](){ return popupAnswered; });
                 {   
@@ -124,7 +123,7 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port, std::string name){
 
 
 
-        if(connected && !connectionInitialsDone){
+        if(connected && !connectionInitialsDone && !exitNow){
             disconnected = false;
             cout<<"[listen.h] Connected to : "<<CLIENT.name<<" ("<<inet_ntoa(CLIENTFULL.peerAddr.sin_addr)<<") "<<endl;
 
@@ -167,11 +166,12 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port, std::string name){
                 stopListening = true;
                 decisionReady = true;  // sote hue kumbakaran ki 4th generation ko jagane ke liye
             }
+            stopListening = true;
             cv.notify_all();
             listenerThread.join();
         }
 
-        if(connected && connectionInitialsDone){
+        if(connected && connectionInitialsDone && !exitNow){
             timeval timeout{};
             timeout.tv_sec = 0;
             timeout.tv_usec = 250000;
@@ -184,20 +184,24 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port, std::string name){
                 sizeof(timeout)
             );
             // detect disconnection --> if disconnection -- connected and connectionInitialsDone = false
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            std::this_thread::sleep_for(std::chrono::milliseconds(250));
 
             char receiveHeartBeat[32];
             char heartBeatMessage[32] = "Hello";
-            int bytesSent = send(CLIENTFULL.peerSocket, heartBeatMessage,sizeof(heartBeatMessage),MSG_NOSIGNAL);
+            send(CLIENTFULL.peerSocket, heartBeatMessage,sizeof(heartBeatMessage),MSG_NOSIGNAL);
 
+            if(exitNow) goto end;
             
-            recv(CLIENTFULL.peerSocket, &receiveHeartBeat, sizeof(receiveHeartBeat),0);
+            int bytesReceived = recv(CLIENTFULL.peerSocket, &receiveHeartBeat, sizeof(receiveHeartBeat),0);
 
             // cout<<"unaliveCounter : "<<unaliveCounter<<endl;
             // cout<<"connected : "<<connected<<endl;
             // cout<<"heartbeat : "<<receiveHeartBeat<<endl;
             cout.flush();
 
+            if(bytesReceived == 0 || bytesReceived < 0){
+                disconnected = true;
+            }
             if(receiveHeartBeat[0] == '\0'){
                 unaliveCounter++;
             }
@@ -215,11 +219,31 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port, std::string name){
                     CLIENTFULL.connected = false;
                     closesocket(CLIENTFULL.peerSocket);
                     unaliveCounter = 0;
-                    cout<<"[listen.h] Disconnected from : "<<CLIENT.name<<" ("<<clientIPViaUdp<<") "<<endl;
+                    cout<<"[listen.h] Disconnected from : "<<CLIENTFULL.name<<" ("<<clientIPViaUdp<<") "<<endl;
                     CLIENTFULL = {};
                     goto startOflistenFinal;
                 }
             }
-        }     
+        }   
+        if(orderFromAfarToReset && !exitNow){ // ie : soneone else ordered to disconnect
+                connected = false;
+                connectionInitialsDone = false;
+                orderFromAfarToReset = false;
+                {
+                    lock_guard<mutex> lock(mtx);
+                    stopListening = false;
+                    CLIENTFULL.connected = false;
+                    closesocket(CLIENTFULL.peerSocket);
+                    unaliveCounter = 0;
+                    cout<<"[listen.h] Disconnected from upon external orders : "<<CLIENTFULL.name<<" ("<<clientIPViaUdp<<") "<<endl;
+                    CLIENTFULL = {};
+                    goto startOflistenFinal;
+                }
+            }  
     }
+
+    end:
+    stopListening = true;
+    cv.notify_all();
+    listenerThread.join();
 }

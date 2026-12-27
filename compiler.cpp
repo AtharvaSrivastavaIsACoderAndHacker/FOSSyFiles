@@ -12,6 +12,8 @@ int main(int argc, char *argv[]) {
     //     "./buildScripts/BUILD-compilerToCompileExesForWindowsOnLinux;"
     // );
 
+    std::cout<<"Compiling Build Script (Linux)..."<<std::endl;
+
     system(
         "g++ buildScripts/BUILD-runnerForLinux.cpp -o buildScripts/BUILD-runnerForLinux;"
     );
@@ -24,6 +26,9 @@ int main(int argc, char *argv[]) {
             "git push origin main"
         );
     }
+
+    std::cout<<"Starting Build Script (Linux)..."<<std::endl;
+    std::cout<<"The script is compiling the project... "<<std::endl;
 
     system(
         "./buildScripts/BUILD-runnerForLinux;"

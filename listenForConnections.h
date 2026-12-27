@@ -60,6 +60,9 @@ ConnectionRequest CLIENT;
 
 inline void listenAndAccept(int port){
 
+    if (stopListening.load()) {
+        return;
+    }
     
     int sockfdUdp; 
     char buffer[1024]; 
@@ -145,7 +148,7 @@ inline void listenAndAccept(int port){
                 // Wait for main thread's decision
                 {   
                     unique_lock<mutex> lock(mtx);
-                    cv.wait(lock, [](){ return decisionReady; });
+                    cv.wait(lock, [](){ return decisionReady || stopListening.load(); });
                     
                     if (acceptConnection) {
                         int socketConnectionFinal = socket(AF_INET, SOCK_STREAM, 0);

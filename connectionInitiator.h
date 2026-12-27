@@ -48,12 +48,6 @@ void udpKnocker(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKE
     serverAddr.sin_family = AF_INET;
     inet_pton(AF_INET, server_ip.c_str(), &serverAddr.sin_addr);
     serverAddr.sin_port = htons(udpPort);
-    
-    sockaddr_in selfAddr{};
-    selfAddr.sin_family = AF_INET;
-    selfAddr.sin_addr.s_addr = htonl(INADDR_ANY);
-    selfAddr.sin_port = htons(tcpReturnPort);
-
 
     KnockPacket pkt{};
     memset(&pkt, 0, sizeof(pkt));
@@ -90,6 +84,11 @@ void connectTo(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKEY
         cerr << "[Initiator] -- TCP socket creation failed\n";
     }
 
+    int opt = 1;
+    if (setsockopt(listenSock, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0){
+        perror("[Initiator] SO_REUSEADDR failed");
+    }
+
     sockaddr_in listenAddr{};
     listenAddr.sin_family = AF_INET;
     listenAddr.sin_addr.s_addr = htonl(INADDR_ANY);
@@ -101,6 +100,9 @@ void connectTo(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKEY
         #else
         perror("[Initiator] -- Bind failed -- linux ");
         #endif
+        closesocket(listenSock);
+        if (knockThread.joinable()) knockThread.join();
+        return;
 
     }
 
@@ -110,6 +112,9 @@ void connectTo(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKEY
         #else
         perror("[Initiator] -- Listen failed -- linux ");
         #endif
+        closesocket(listenSock);
+        if (knockThread.joinable()) knockThread.join();
+        return;
     }
 
     cout << "[ Initiator- connectTo() ] -- Waiting for TCP connection on port " << tcpReturnPort << "...\n";
@@ -118,6 +123,7 @@ void connectTo(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKEY
     sockaddr_in serverAddr;
     socklen_t addrlen = sizeof(serverAddr);
     int tcpSock = accept(listenSock, (sockaddr*)&serverAddr, &addrlen);
+    closesocket(listenSock);
     if (tcpSock == INVALID_SOCKET) {
         #ifdef _WIN32
         cerr << "[Initiator] -- Return Accept failed: " << WSAGetLastError() << "\n";
@@ -208,24 +214,39 @@ void connectTo(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKEY
 
 void keepAlive(ConnectionFinal peer){
     if (peer.connected && lifeSupport){
+
+            timeval timeout{};
+            timeout.tv_sec = 0;
+            timeout.tv_usec = 250000;
+    
+            setsockopt(
+                peer.peerSocket,
+                SOL_SOCKET,
+                SO_RCVTIMEO,
+                &timeout,
+                sizeof(timeout)
+            );
+
             char heartBeatMessage[32] = "Hello From keepAlive() !";
             char receiveHeartBeat[32];
             int unaliveCounter = 0;
             while (true){
                 std::this_thread::sleep_for(std::chrono::milliseconds(250));
-                int bytesSent = send(peer.peerSocket, heartBeatMessage,sizeof(heartBeatMessage),MSG_NOSIGNAL);
+                send(peer.peerSocket, heartBeatMessage,sizeof(heartBeatMessage),MSG_NOSIGNAL);
 
-                recvfrom(peer.peerSocket, &receiveHeartBeat, sizeof(receiveHeartBeat),0, (struct sockaddr*)&peer.peerAddr, (socklen_t *)sizeof(peer.peerAddr));
+                recv(peer.peerSocket, &receiveHeartBeat, sizeof(receiveHeartBeat),0);
                 if(receiveHeartBeat[0] == '\0'){
                     unaliveCounter++;
                 }
+                cout<<unaliveCounter<<endl;
                 strcpy(receiveHeartBeat, "");
 
-                if(unaliveCounter > 10) {
+                if(unaliveCounter > 4) {
                     connected = false;
                     {
                         peer.connected = 0;
                         closesocket(peer.peerSocket);
+                        cout<<"[connectionInitiator.h - keepAlive()] Disconnected from : "<<peer.name<<" ("<<peer.clientIPViaUdp<<") "<<endl;
                         break;
                     }
                 }
