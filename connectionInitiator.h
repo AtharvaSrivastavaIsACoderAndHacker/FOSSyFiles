@@ -238,7 +238,7 @@ void keepAlive(ConnectionFinal peer){
                 if(receiveHeartBeat[0] == '\0'){
                     unaliveCounter++;
                 }
-                cout<<unaliveCounter<<endl;
+
                 strcpy(receiveHeartBeat, "");
 
                 if(unaliveCounter > 4) {
