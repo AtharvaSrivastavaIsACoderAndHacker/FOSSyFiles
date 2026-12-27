@@ -48,17 +48,21 @@ int main(int argc, char const *argv[]){
 
 
     
-    string server_ip;
-    cin>>server_ip;
+    // string server_ip;
+    // cin>>server_ip;
     int port = 12000;
     
-    connectTo(server_ip, port, 12001, KEYS.publicKey, 12002);
+    connectTo("192.168.1.8", port, 12001, KEYS.publicKey, 12002, "CLIENT !");
     
     cout<<"Server Info --> "<<inet_ntoa(peerWhoReceived.peerAddr.sin_addr)<<":"<<ntohs(peerWhoReceived.peerAddr.sin_port)<<endl;
     keepAlive(peerWhoReceived);
+    
 
 
-    while (true) {
+
+
+
+    while(true){
         std::this_thread::sleep_for(std::chrono::seconds(1));
     }
     while(true){
@@ -67,7 +71,7 @@ int main(int argc, char const *argv[]){
             }
             cout<<discoveredDevices.size()<<endl;
     }
-                
+
     // std::thread listener(listenFinal, KEYS.publicKey, 12005);
 
     // auto start = std::chrono::steady_clock::now();

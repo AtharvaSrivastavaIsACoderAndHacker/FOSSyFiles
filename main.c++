@@ -77,9 +77,10 @@
                 multicastThreadsStarted = true;
             }
             // Listener
-            if(!exitNow && !stopListening && !listenerStarted && !connected){
-                listener = std::thread(listenFinal, KEYS.publicKey, UserData.port);
+            if(!exitNow && !listenerStarted && !connected){
+                listener = std::thread(listenFinal, KEYS.publicKey, UserData.port, UserData.name);
                 listenerStarted = true;
+                cout<<"[main] Started Listener/Responder/KeySendernReceiver/ConnectionManager Thread !"<<endl;
             }
 
             // Handle Dialogs for Incoming Connections

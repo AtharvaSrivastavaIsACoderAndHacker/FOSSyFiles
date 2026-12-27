@@ -8,6 +8,7 @@
     #include <iphlpapi.h>
     using socket_t = SOCKET;
     using socklen_t = int;
+    using size_t_portable = int;
 #else
     #include <sys/types.h>
     #include <sys/socket.h>
@@ -20,6 +21,7 @@
     #include <net/if.h>
 
     using socket_t = int;
+    using size_t_portable = size_t;
     #define INVALID_SOCKET (-1)
     #define SOCKET_ERROR (-1)
     #define closesocket close

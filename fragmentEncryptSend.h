@@ -53,7 +53,7 @@ std::string write_metadata_chunk(const FileMetadata& metadata) {
     return meta;
 }
 
-int recvAll(socket_t sock, void *buf, size_t len){
+bool recvAll(socket_t sock, void *buf, size_t_portable len){
     char *p = static_cast<char *>(buf);
     size_t total = 0;
     while (total < len) {
@@ -64,10 +64,10 @@ int recvAll(socket_t sock, void *buf, size_t len){
         total += n;
     }
 
-    return total;
+    return true;
 }
 
-bool sendAll(socket_t sock, const void* data, size_t len){
+bool sendAll(socket_t sock, const void* data, size_t_portable len){
     const char* p = static_cast<const char*>(data);
     while (len > 0){
         int n = send(sock, p, len, 0);

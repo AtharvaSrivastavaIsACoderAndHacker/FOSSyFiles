@@ -57,6 +57,7 @@
 
 #pragma pack(push, 1)
 struct KnockPacket {
+    std::string selfName;
     char magic[128];
     uint16_t tcpReturn;
     char publicKey[256];
@@ -67,12 +68,14 @@ struct KnockPacket {
 #pragma pack(pop)
 
 struct Connection {
+    std::string name;
     sockaddr_in peerAddr;
     int peerSocket;
     EVP_PKEY* publicKey;
     std::string sharedSecret;
 };
 struct ConnectionFinal {
+    std::string name;
     EVP_PKEY* publicKey;
     std::string sharedSecret;
     std::string clientIPViaUdp;

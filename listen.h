@@ -45,14 +45,16 @@ bool Connect = false;
 
 extern DHKeyPair KEYS;
 
-#pragma once
-extern bool listenerStarted = false;
+// #pragma once
+bool listenerStarted = false;
 
 
 using namespace std;
 
 
-void listenFinal(EVP_PKEY* publicKey, uint16_t port){
+void listenFinal(EVP_PKEY* publicKey, uint16_t port, std::string name){
+
+    startOflistenFinal:
 
     std::thread listenerThread(listenAndAccept, port);
     int unaliveCounter = 0;
@@ -70,7 +72,7 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port){
         }
 
         if(asking && newRequest){
-            cout<<asking<<"[listen.h] New connection request from : "<<clientIPViaUdp<<endl;
+            cout<<asking<<"[listen.h] New connection request from : "<<CLIENT.name<<" ("<<clientIPViaUdp<<") "<<endl;
             cout.flush();
             
             {   
@@ -93,7 +95,7 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port){
 
             }
             cv.notify_one();
-            cout<<"[listen.h] Asked whether to connect with : "<<inet_ntoa(pendingRequest.clientAddr.sin_addr)<<endl;
+            cout<<"[listen.h] Asked whether to connect with : "<<CLIENT.name<<" ("<<inet_ntoa(pendingRequest.clientAddr.sin_addr)<<") "<<endl;
             Connect = false;
             popupAnswered = false;
             popupAskingForConnection = false;
@@ -103,7 +105,7 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port){
 
         if(connected && !connectionInitialsDone){
             disconnected = false;
-            cout<<"[listen.h] Connected to : "<<inet_ntoa(CLIENT.clientAddr.sin_addr)<<endl;
+            cout<<"[listen.h] Connected to : "<<CLIENT.name<<" ("<<inet_ntoa(CLIENTFULL.peerAddr.sin_addr)<<") "<<endl;
 
             // SEND KEY
             KnockPacket keypayload{};
@@ -113,23 +115,26 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port){
             std::string serialized = serializePublicKeyToString(publicKey);
             keypayload.publicKeyLen = htonl(serialized.size());
             keypayload.latencyOfConnection = CLIENTFULL.latencyOfConnection;
+            keypayload.selfName = name;
 
             sockaddr_in clientAddrForKeyShare{};
             clientAddrForKeyShare.sin_family = AF_INET;
             inet_pton(AF_INET, clientIPViaUdp.c_str(), &clientAddrForKeyShare.sin_addr);
-            clientAddrForKeyShare.sin_port = htons(CLIENT.clientAddr.sin_port);
+            clientAddrForKeyShare.sin_port = htons(CLIENTFULL.peerAddr.sin_port);
 
-            int bytesSent = send(CLIENT.clientSocket, reinterpret_cast<char*>(&keypayload), sizeof(keypayload), 0);
-            int bytesKeySent = sendto(CLIENT.clientSocket, serialized.data(), serialized.size(), 0,(sockaddr*)&CLIENT.clientAddr, sizeof(CLIENT.clientAddr));
-            if (bytesSent != sizeof(keypayload)) {
+            bool headerSent = sendAll( CLIENTFULL.peerSocket , &keypayload, sizeof(keypayload));
+            bool keySent = headerSent && sendAll( CLIENTFULL.peerSocket , serialized.data(), serialized.size());
+            // int bytesSent = send(CLIENT.clientSocket, reinterpret_cast<char*>(&keypayload), sizeof(keypayload), 0);
+            // int bytesKeySent = sendto(CLIENT.clientSocket, serialized.data(), serialized.size(), 0,(sockaddr*)&CLIENT.clientAddr, sizeof(CLIENT.clientAddr));
+            if (!headerSent) {
                 cout<<"[listen.h] Key info not sent!"<<endl;
             }
 
-            if (bytesKeySent != serialized.size()) {
+            if (!keySent) {
                 cout<<"[listen.h] Key not sent!"<<endl;
             }
 
-            std::string sharedSecret = deriveSharedSecret(KEYS.privateKey, CLIENT.publicKey);
+            std::string sharedSecret = deriveSharedSecret(KEYS.privateKey, CLIENTFULL.publicKey);
             std::string sharedSecretFinal = deriveAESKey256(sharedSecret);
             CLIENTFULL.sharedSecret = sharedSecretFinal;
             CLIENTFULL.connected = 1;
@@ -142,13 +147,12 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port){
             }
             cv.notify_all();
             listenerThread.join();
-            // break;
         }
 
         if(connected && connectionInitialsDone){
             timeval timeout{};
-            timeout.tv_sec = 0.1;
-            timeout.tv_usec = 0;
+            timeout.tv_sec = 0;
+            timeout.tv_usec = 250000;
     
             setsockopt(
                 CLIENTFULL.peerSocket,
@@ -165,29 +169,33 @@ void listenFinal(EVP_PKEY* publicKey, uint16_t port){
             int bytesSent = send(CLIENTFULL.peerSocket, heartBeatMessage,sizeof(heartBeatMessage),MSG_NOSIGNAL);
 
             
-            recvfrom(CLIENTFULL.peerSocket, &receiveHeartBeat, sizeof(receiveHeartBeat),0, (struct sockaddr*)&CLIENTFULL.peerAddr, (socklen_t *)sizeof(CLIENTFULL.peerAddr));
+            recv(CLIENTFULL.peerSocket, &receiveHeartBeat, sizeof(receiveHeartBeat),0);
 
+            // cout<<"unaliveCounter : "<<unaliveCounter<<endl;
+            // cout<<"connected : "<<connected<<endl;
+            // cout<<"heartbeat : "<<receiveHeartBeat<<endl;
             cout.flush();
 
             if(receiveHeartBeat[0] == '\0'){
                 unaliveCounter++;
             }
             strcpy(receiveHeartBeat, "");
-            if(unaliveCounter > 10) {
+            if(unaliveCounter > 8) {
                 disconnected = true;
             }
-            
+
             if(disconnected){ // ie : disconnected after a successful connection & listening is stopped
                 connected = false;
                 connectionInitialsDone = false;
                 {
                     lock_guard<mutex> lock(mtx);
                     stopListening = false;
-                    listenerThread = std::thread(listenAndAccept, port);
                     CLIENTFULL.connected = false;
                     closesocket(CLIENTFULL.peerSocket);
                     unaliveCounter = 0;
-                    cout<<"disconnected"<<endl;
+                    cout<<"[listen.h] Disconnected from : "<<CLIENT.name<<" ("<<clientIPViaUdp<<") "<<endl;
+                    CLIENTFULL = {};
+                    goto startOflistenFinal;
                 }
             }
         }     

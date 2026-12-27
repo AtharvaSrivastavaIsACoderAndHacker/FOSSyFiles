@@ -27,6 +27,7 @@
 using namespace std;
 
 struct ConnectionRequest {
+    std::string name;
     sockaddr_in clientAddr;
     int clientSocket;
     EVP_PKEY* publicKey;
@@ -80,23 +81,7 @@ inline void listenAndAccept(int port){
     char bufferUdp[1024];
     struct sockaddr_in clientAddrUdp;
     socklen_t clientAddrLen = sizeof(clientAddrUdp);
-
-
-
-
-
-    int sockfd, newsock;
-    int serverSocket = socket(AF_INET, SOCK_STREAM, 0);
-    sockaddr_in serverAddress;
-    serverAddress.sin_family = AF_INET;
-    serverAddress.sin_port = htons(port);
-    serverAddress.sin_addr.s_addr = htonl(INADDR_ANY);
-
-    int bindingReturn = bind(serverSocket, (struct sockaddr*)&serverAddress, sizeof(serverAddress));
-    if (bindingReturn == SOCKET_ERROR) perror("[listenForConnections.h] error in binding !");
-    int eCodeOnListeningForConnection = listen(serverSocket, 1);
-    if(eCodeOnListeningForConnection!=0) perror("[listenForConnections.h] error in listening !");
-    cout<<bindingReturn<<" and "<<eCodeOnListeningForConnection<<endl;
+    
     
 
     while (!stopListening.load()) {
@@ -134,6 +119,7 @@ inline void listenAndAccept(int port){
                         uint32_t keyLen = ntohl(pkt->publicKeyLen);
                         std::string key(buffer + sizeof(KnockPacket), keyLen);
                         CLIENT.publicKey = deserializePublicKeyFromString(key);
+                        CLIENT.name = pkt->selfName;
                         CLIENT.filePort = pkt->filePort;
                     }
                     cout<<buffer<<endl;
@@ -163,7 +149,7 @@ inline void listenAndAccept(int port){
                     cv.wait(lock, [](){ return decisionReady; });
                     
                     if (acceptConnection) {
-                        int ServerSocket = socket(AF_INET, SOCK_STREAM, 0);
+                        int socketConnectionFinal = socket(AF_INET, SOCK_STREAM, 0);
                         cout<<clientPortViaUdp<<endl;
                         cout<<clientIPViaUdp<<endl;
                         
@@ -171,31 +157,29 @@ inline void listenAndAccept(int port){
                         connectToInitiator.sin_addr.s_addr = inet_addr(clientIPViaUdp.c_str());
                         connectToInitiator.sin_port = htons(clientPortViaUdp);
                         auto start = std::chrono::high_resolution_clock::now();
-                        int connectedOrNot = connect(ServerSocket, (struct sockaddr*)&connectToInitiator, sizeof(connectToInitiator));
+                        int connectedOrNot = connect(socketConnectionFinal, (struct sockaddr*)&connectToInitiator, sizeof(connectToInitiator));
                         auto end = std::chrono::high_resolution_clock::now();
                         // cout << "[listenForConnections.h] Connection accepted from "
                         //      << inet_ntoa(connectToInitiator.sin_addr) << " : " 
                         //      << ntohs(connectToInitiator.sin_port) << "\n";
                         //      cout.flush();
-                             if (connectedOrNot == 0){connected = true;}
-                             acceptConnection = false;
-                             newRequest = false;
-                             asking = false;
-                             CLIENT.clientAddr = connectToInitiator;
-                             CLIENT.clientSocket = ServerSocket;
-
-                             if(connected){
-                                CLIENTFULL.clientIPViaUdp = clientIPViaUdp;
-                                CLIENTFULL.clientPortViaUdp = clientPortViaUdp;
-                                CLIENTFULL.filePort = CLIENT.filePort;
-                                CLIENTFULL.peerAddr = CLIENT.clientAddr;
-                                CLIENTFULL.peerSocket = CLIENT.clientSocket;
-                                CLIENTFULL.publicKey = CLIENT.publicKey;
-                                CLIENTFULL.tcpReturn = clientPortViaUdp;
-                                CLIENTFULL.latencyOfConnection = std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count();
-                                closesocket(ServerSocket);
-                                break;
-                            }
+                             
+                        if(connectedOrNot == 0){
+                            acceptConnection = false;
+                            newRequest = false;
+                            asking = false;
+                            CLIENTFULL.clientIPViaUdp = clientIPViaUdp;
+                            CLIENTFULL.clientPortViaUdp = clientPortViaUdp;
+                            CLIENTFULL.filePort = CLIENT.filePort;
+                            CLIENTFULL.peerAddr = connectToInitiator;
+                            CLIENTFULL.peerSocket = socketConnectionFinal;
+                            CLIENTFULL.publicKey = CLIENT.publicKey;
+                            CLIENTFULL.tcpReturn = clientPortViaUdp;
+                            CLIENTFULL.name = CLIENT.name;
+                            CLIENTFULL.latencyOfConnection = std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count();
+                            connected = true;
+                            break;
+                        }
                     } 
                     else {
                         cout << "[listenForConnections.h] Connection rejected by user!\n";
@@ -211,15 +195,7 @@ inline void listenAndAccept(int port){
         }
 
 
-
-
-    server.serverAddress = serverAddress;
-    server.serverSocket = serverSocket;
     // end of the while loop
 }
 closesocket(sockfdUdp);
-closesocket(serverSocket);
-
-
-
 }

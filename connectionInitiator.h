@@ -33,10 +33,11 @@ extern atomic<bool> stopFlag;
 #endif
 
 extern DHKeyPair KEYS;
+atomic<bool> lifeSupport = true;
 
 
 
-void udpKnocker(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKEY* publicKey, int filePort){
+void udpKnocker(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKEY* publicKey, int filePort, std::string name){
     socket_t udpSock = socket(AF_INET, SOCK_DGRAM, 0);
     if (udpSock == INVALID_SOCKET) {
         cerr << "UDP socket creation failed\n";
@@ -62,6 +63,7 @@ void udpKnocker(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKE
     pkt.filePort = filePort;
     std::string publicKeyTem = serializePublicKeyToString(publicKey);
     pkt.publicKeyLen = htonl(publicKeyTem.size());
+    pkt.selfName = name;
 
     std::vector<char> packet(sizeof(KnockPacket) + publicKeyTem.size());
     memcpy(packet.data(), &pkt, sizeof(KnockPacket));
@@ -76,12 +78,12 @@ void udpKnocker(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKE
 
 
 
-void connectTo(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKEY* publicKey, int filePort){
+void connectTo(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKEY* publicKey, int filePort, std::string name){
 
     in_addr expectedIP{};
     inet_pton(AF_INET, server_ip.c_str(), &expectedIP);
 
-    thread knockThread(udpKnocker, server_ip, udpPort, tcpReturnPort, publicKey, filePort);
+    thread knockThread(udpKnocker, server_ip, udpPort, tcpReturnPort, publicKey, filePort, name);
 
     socket_t listenSock = socket(AF_INET, SOCK_STREAM, 0);
     if (listenSock == INVALID_SOCKET) {
@@ -128,6 +130,8 @@ void connectTo(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKEY
         closesocket(tcpSock);
         return;
     }
+    if (knockThread.joinable())
+        knockThread.join();
 
 
     
@@ -135,35 +139,52 @@ void connectTo(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKEY
 
     //////// RECEIVE KEY
     KnockPacket pkt{};
-    size_t totalReceived = 0;
-    char *ptr = reinterpret_cast<char*>(&pkt);
 
-    while (totalReceived < sizeof(KnockPacket)) {
-        int n = recv(tcpSock, ptr + totalReceived, sizeof(KnockPacket) - totalReceived, 0);
-        if (n <= 0) {
-            #ifdef _WIN32
-            std::cerr << "TCP recv failed: " << WSAGetLastError() << "\n";
-            #else
-            perror("TCP recv failed");
-            #endif
-        }
-        totalReceived += n;
+    if (!recvAll(tcpSock, &pkt, sizeof(KnockPacket))) {
+        #ifdef _WIN32
+            std::cerr << "TCP header recv failed: " << WSAGetLastError() << "\n";
+        #else
+            perror("TCP header recv failed");
+        #endif
+
+        closesocket(tcpSock);
+        cout << "[connectTo()] - Header recv failure, closing socket!" << endl;
+        return;
     }
 
     if (strncmp(pkt.magic, "_____connectionRequestDatagram_____fossyfiles_____", sizeof(pkt.magic)) != 0) {
-        std::cerr << "[Initiator] Invalid knock packet received!\n";
+        std::cerr << "[Initiator] Invalid knock packet received, closing socket !\n";
+        closesocket(tcpSock);
+        return;
     }
 
-    
 
     uint32_t keyLen = ntohl(pkt.publicKeyLen);
+    if (keyLen == 0 || keyLen > 1024 * 1024) {
+        cerr << "[Initiator] Invalid public key length: " << keyLen << endl;
+        closesocket(tcpSock);
+        return;
+    }
     std::string key(keyLen, '\0');
-    recvfrom(tcpSock, key.data(), keyLen, 0,(struct sockaddr*)&serverAddr, &addrlen);
+    
+    if (!recvAll(tcpSock, key.data(), keyLen)) {
+        #ifdef _WIN32
+            std::cerr << "TCP public key recv failed: " << WSAGetLastError() << "\n";
+        #else
+            perror("TCP public key recv failed");
+        #endif
+
+        closesocket(tcpSock);
+        cout << "[connectTo()] - Public key recv failure, closing socket!" << endl;
+        return;
+    }
+
     peerWhoReceived.publicKey = deserializePublicKeyFromString(key);
     std::string sharedSecret = deriveSharedSecret(KEYS.privateKey, peerWhoReceived.publicKey);
     std::string sharedSecretFinal = deriveAESKey256(sharedSecret);
     peerWhoReceived.sharedSecret = sharedSecretFinal;
     peerWhoReceived.latencyOfConnection = pkt.latencyOfConnection;
+    peerWhoReceived.name = pkt.selfName;
 
     /////////// done
 
@@ -175,22 +196,23 @@ void connectTo(const string& server_ip, int udpPort, int tcpReturnPort, EVP_PKEY
     
     
     peerWhoReceived.peerAddr = serverAddr;
+    peerWhoReceived.connected = 1;
     peerWhoReceived.peerSocket = tcpSock;
     peerWhoReceived.clientIPViaUdp = inet_ntoa(serverAddr.sin_addr);
     peerWhoReceived.clientPortViaUdp = ntohs(serverAddr.sin_port);
 
     stopFlag = true; // stop sending UDP knocks
-    knockThread.join();
+    
 
 }
 
 void keepAlive(ConnectionFinal peer){
-    if (peer.connected){
-            char heartBeatMessage[32] = "Hello Fron keepAlive() !";
+    if (peer.connected && lifeSupport){
+            char heartBeatMessage[32] = "Hello From keepAlive() !";
             char receiveHeartBeat[32];
             int unaliveCounter = 0;
             while (true){
-                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                std::this_thread::sleep_for(std::chrono::milliseconds(250));
                 int bytesSent = send(peer.peerSocket, heartBeatMessage,sizeof(heartBeatMessage),MSG_NOSIGNAL);
 
                 recvfrom(peer.peerSocket, &receiveHeartBeat, sizeof(receiveHeartBeat),0, (struct sockaddr*)&peer.peerAddr, (socklen_t *)sizeof(peer.peerAddr));
@@ -202,7 +224,7 @@ void keepAlive(ConnectionFinal peer){
                 if(unaliveCounter > 10) {
                     connected = false;
                     {
-                        peer.connected = false;
+                        peer.connected = 0;
                         closesocket(peer.peerSocket);
                         break;
                     }
