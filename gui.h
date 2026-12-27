@@ -208,7 +208,6 @@ void renderDeviceSidebar(const std::vector<DiscoveredDeviceInfo>& devices, int* 
         ImGui::SetCursorPos(ImVec2(textX, rowStartPos.y + 24.0f));
         // ImGui::PushStyleColor(ImGuiCol_Text, device.isOnline ? ImVec4(0.4f, 0.85f, 0.5f, 1.0f) : ImVec4(0.6f, 0.6f, 0.6f, 1.0f));
         ImGui::TextUnformatted(std::to_string(device.port).c_str());
-        ImGui::PopStyleColor();
 
         ImGui::SetCursorPos(ImVec2(rowStartPos.x, rowStartPos.y + rowHeight + ImGui::GetStyle().ItemSpacing.y));
         
